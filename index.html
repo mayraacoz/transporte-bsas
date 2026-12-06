@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Tarifario AMBA · Dic 2025 vs. Dic 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #050507;
+      --panel: #0e0e13;
+      --card: #14141b;
+      --border: #252530;
+      --text: #f5f5f7;
+      --muted: #9393a3;
+      --pba: #38bdf8;     /* Colectivos PBA */
+      --caba: #a855f7;    /* Colectivos CABA */
+      --nac: #10b981;     /* Colectivos Nacionales */
+      --train: #f59e0b;   /* Trenes AMBA */
+      --subte: #ef4444;   /* Subte CABA */
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(239, 68, 68, 0.08), transparent 35%),
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    .topbar {
+      height: 66px;
+      background: rgba(10, 10, 14, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .dots { display: flex; gap: 6px; }
+    .dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font: 700 11px 'Space Grotesk', sans-serif;
+      color: #050507;
+    }
+
+    .brand-title { font: 700 15px 'Space Grotesk', sans-serif; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .spacer { flex: 1; }
+
+    .btn-export {
+      background: #f5f5f7;
+      color: #050507;
+      border: 0;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-export:hover { background: #fff; }
+
+    .layout {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      margin: 4px 0 14px;
+    }
+
+    .control-block { margin-bottom: 16px; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d0d0dc;
+      margin-bottom: 7px;
+    }
+
+    /* Botones de tramo / distancia */
+    .chip-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .chip {
+      background: #171720;
+      border: 1px solid #2a2a37;
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .chip.active {
+      background: #232332;
+      border-color: var(--pba);
+      color: #fff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--pba);
+      cursor: pointer;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #15151d;
+      border: 1px solid #272734;
+      border-radius: 11px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .mode-toggle.active {
+      border-color: var(--line-color);
+      background: #1a1a24;
+    }
+    .mode-left { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 600; }
+    .line-pill {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--line-color);
+    }
+    .mode-price { font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: #d4d4df; }
+
+    /* INFOGRAFÍA VISUAL */
+    .infographic {
+      background: #09090d;
+      border: 1px solid #262633;
+      border-radius: 20px;
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tag-official {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      background: #161620;
+      border: 1px solid #2d2d3d;
+      color: var(--pba);
+      padding: 5px 10px;
+      border-radius: 7px;
+      margin-bottom: 8px;
+    }
+
+    .info-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 27px;
+      line-height: 1.15;
+      margin: 0 0 6px;
+      letter-spacing: -0.6px;
+    }
+
+    .info-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* MAPA ESQUEMÁTICO INTERACTIVO DE LÍNEAS */
+    .map-box {
+      margin-top: 20px;
+      background: #0d0d12;
+      border: 1px solid #22222e;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .map-caption {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    svg.transit-map {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-line {
+      fill: none;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: opacity 0.2s, stroke-width 0.2s;
+    }
+    .svg-line.dimmed { opacity: 0.22; }
+    .svg-line:hover { stroke-width: 9; }
+
+    .svg-station {
+      fill: #09090d;
+      stroke-width: 3;
+      cursor: pointer;
+    }
+    .svg-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      fill: #e4e4ec;
+      cursor: pointer;
+    }
+    .svg-sublabel {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 10px;
+      fill: #8f8fa0;
+    }
+
+    /* GRÁFICO COMPARATIVO DE BARRAS POR MEDIO */
+    .bars-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .bar-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .bar-card.active {
+      border-color: var(--c);
+      box-shadow: 0 0 0 1px var(--c) inset;
+    }
+    .bar-card.inactive { opacity: 0.45; }
+
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .bar-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--c);
+    }
+    .bar-pct {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f87171;
+    }
+
+    .bar-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      min-height: 30px;
+    }
+
+    .v-bars {
+      height: 92px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 0 6px;
+      border-bottom: 1px solid #262632;
+      margin-bottom: 8px;
+    }
+    .v-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .v-fill {
+      width: 100%;
+      border-radius: 5px 5px 0 0;
+      transition: height 0.3s ease;
+    }
+    .v-val {
+      font-size: 9px;
+      font-weight: 700;
+      color: #d4d4de;
+    }
+
+    .bar-years {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+
+    /* RESUMEN DEL VIAJE SELECCIONADO */
+    .summary-strip {
+      margin-top: 18px;
+      background: linear-gradient(135deg, #14141d, #0f0f15);
+      border: 1px solid #292938;
+      border-radius: 16px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .sum-main strong {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .sum-main span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sum-kpi {
+      background: #0b0b10;
+      border: 1px solid #22222d;
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .sum-kpi small { font-size: 10px; color: var(--muted); display: block; margin-bottom: 3px; }
+    .sum-kpi strong { font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
+
+    .info-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #1f1f29;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 1fr; }
+      .bars-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .bars-grid { grid-template-columns: repeat(2, 1fr); }
+      .summary-strip { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="dots">
+      <span class="dot" style="background:var(--pba)">P</span>
+      <span class="dot" style="background:var(--caba)">C</span>
+      <span class="dot" style="background:var(--nac)">N</span>
+      <span class="dot" style="background:var(--train)">T</span>
+      <span class="dot" style="background:var(--subte); color:#fff">S</span>
+    </div>
+    <div>
+      <div class="brand-title">Radiografía del Transporte AMBA</div>
+      <div class="brand-sub">Cuadros tarifarios reales · Diciembre 2025 vs. Diciembre 2026</div>
+    </div>
+    <div class="spacer"></div>
+    <button id="exportBtn" type="button" class="btn-export">↓ Descargar infografía PNG</button>
+  </header>
+
+  <main class="layout">
+    <!-- PANEL INTERACTIVO -->
+    <aside class="panel">
+      <span class="eyebrow">1 · ARMÁ TU VIAJE EN EL MAPA</span>
+      <h2>Configurá tu recorrido</h2>
+
+      <div class="control-block">
+        <div class="control-label">
+          <span>Tramo / distancia habitual</span>
+          <span id="distLabel" style="color:var(--pba)">0–3 km (Mínimo)</span>
+        </div>
+        <div class="chip-group" id="distChips">
+          <button type="button" class="chip active" data-dist="0">0–3 km</button>
+          <button type="button" class="chip" data-dist="1">3–6 km</button>
+          <button type="button" class="chip" data-dist="2">6–12 km</button>
+          <button type="button" class="chip" data-dist="3">12–27 km</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-label">
+          <span>Días viajados por mes</span>
+          <span id="daysLabel" style="color:var(--pba)">22 días (44 viajes/tramo)</span>
+        </div>
+        <input id="daysSlider" type="range" min="5" max="30" value="22" />
+      </div>
+
+      <div class="control-block">
+        <div class="control-label">
+          <span>Tarjeta SUBE</span>
+        </div>
+        <div class="chip-group" style="grid-template-columns: 1fr 1fr;" id="subeChips">
+          <button type="button" class="chip active" data-sube="reg">SUBE Registrada</button>
+          <button type="button" class="chip" data-sube="unreg">Sin registrar</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <span class="eyebrow" style="margin-bottom:8px">2 · ACTIVÁ O TOCÁ LÍNEAS EN EL MAPA</span>
+        <div class="toggle-list" id="modeToggles"></div>
+      </div>
+    </aside>
+
+    <!-- INFOGRAFÍA VISUAL -->
+    <section class="infographic" id="infographicCard">
+      <div class="info-top">
+        <div>
+          <span class="tag-official">DATOS OFICIALES AMBA · DIC 2025 → DIC 2026</span>
+          <h1 class="info-title">Un año de aumentos en el transporte de Buenos Aires</h1>
+          <p class="info-sub">Hacé clic en las estaciones o tarjetas para combinar medios y calcular tu impacto mensual.</p>
+        </div>
+      </div>
+
+      <!-- MAPA INTERACTIVO DE LÍNEAS Y VÍAS -->
+      <div class="map-box">
+        <div class="map-caption">
+          <span>🗺️ <strong>Mapa esquemático interactivo:</strong> tocá una línea para sumarla o quitarla de tu viaje</span>
+          <span id="activeLegend">Combinación activa: Colectivo PBA + Tren AMBA</span>
+        </div>
+
+        <svg class="transit-map" viewBox="0 0 820 215" xmlns="http://www.w3.org/2000/svg">
+          <!-- Grilla de fondo -->
+          <g stroke="#1b1b24" stroke-width="1">
+            <line x1="0" y1="45" x2="820" y2="45" />
+            <line x1="0" y1="105" x2="820" y2="105" />
+            <line x1="0" y1="165" x2="820" y2="165" />
+          </g>
+
+          <!-- LÍNEA TRENES AMBA (Vía central con durmientes) -->
+          <g id="svg-train" data-mode="train">
+            <path d="M 40 105 L 780 105" stroke="#2c2314" stroke-width="14" stroke-dasharray="4 8" />
+            <path class="svg-line" id="line-train" d="M 40 105 L 780 105" stroke="var(--train)" />
+            <circle class="svg-station" cx="90" cy="105" r="6" stroke="var(--train)" />
+            <circle class="svg-station" cx="310" cy="105" r="7" stroke="#fff" />
+            <circle class="svg-station" cx="530" cy="105" r="7" stroke="#fff" />
+            <circle class="svg-station" cx="730" cy="105" r="6" stroke="var(--train)" />
+            <text class="svg-label" x="45" y="88">TRENES AMBA (Sec. 1–3)</text>
+            <text class="svg-sublabel" x="275" y="128">Once / Retiro / Constitución</text>
+          </g>
+
+          <!-- LÍNEA COLECTIVOS PBA (Conurbano -> CABA) -->
+          <g id="svg-pba" data-mode="pba">
+            <path class="svg-line" id="line-pba" d="M 40 42 L 260 42 L 310 105" stroke="var(--pba)" />
+            <circle class="svg-station" cx="70" cy="42" r="6" stroke="var(--pba)" />
+            <circle class="svg-station" cx="190" cy="42" r="6" stroke="var(--pba)" />
+            <text class="svg-label" x="45" y="25">COLECTIVOS PROVINCIA (PBA)</text>
+            <text class="svg-sublabel" x="155" y="61">Conurbano</text>
+          </g>
+
+          <!-- LÍNEA COLECTIVOS NACIONALES -->
+          <g id="svg-nac" data-mode="nac">
+            <path class="svg-line" id="line-nac" d="M 40 172 L 260 172 L 310 105" stroke="var(--nac)" />
+            <circle class="svg-station" cx="70" cy="172" r="6" stroke="var(--nac)" />
+            <circle class="svg-station" cx="190" cy="172" r="6" stroke="var(--nac)" />
+            <text class="svg-label" x="45" y="196">COLECTIVOS NACIONALES AMBA</text>
+          </g>
+
+          <!-- LÍNEA COLECTIVOS CABA -->
+          <g id="svg-caba" data-mode="caba">
+            <path class="svg-line" id="line-caba" d="M 530 105 L 590 42 L 780 42" stroke="var(--caba)" />
+            <circle class="svg-station" cx="640" cy="42" r="6" stroke="var(--caba)" />
+            <circle class="svg-station" cx="750" cy="42" r="6" stroke="var(--caba)" />
+            <text class="svg-label" x="585" y="25">COLECTIVOS PORTEÑOS (CABA)</text>
+          </g>
+
+          <!-- LÍNEA SUBTE CABA -->
+          <g id="svg-subte" data-mode="subte">
+            <path class="svg-line" id="line-subte" d="M 530 105 L 590 172 L 780 172" stroke="var(--subte)" />
+            <circle class="svg-station" cx="640" cy="172" r="6" stroke="var(--subte)" />
+            <circle class="svg-station" cx="750" cy="172" r="6" stroke="var(--subte)" />
+            <text class="svg-label" x="595" y="196">SUBTE CABA (Red A–H)</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- COMPARATIVA GRÁFICA POR JURISDICCIÓN -->
+      <div class="bars-grid" id="barsGrid"></div>
+
+      <!-- RESUMEN DE IMPACTO EN EL BOLSILLO -->
+      <div class="summary-strip">
+        <div class="sum-main">
+          <strong id="sumTitle">Combinación elegida (ida y vuelta)</strong>
+          <span id="sumSub">22 días · SUBE registrada · Tramo 0–3 km</span>
+        </div>
+        <div class="sum-kpi">
+          <small>Gasto mensual Dic 2025</small>
+          <strong id="kpi25">$0</strong>
+        </div>
+        <div class="sum-kpi">
+          <small>Gasto mensual Dic 2026</small>
+          <strong id="kpi26" style="color:var(--pba)">$0</strong>
+        </div>
+        <div class="sum-kpi">
+          <small>Aumento en tu bolsillo</small>
+          <strong id="kpiDiff" style="color:#f87171">+0%</strong>
+        </div>
+      </div>
+
+      <footer class="info-footer">
+        <span>Fuentes: Cuadros tarifarios oficiales AMBA (Min. Transporte PBA, GCBA y Nación) · Valores en ARS</span>
+        <span>Radiografía Transporte BA</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Tarifas reales verificadas (Dic 2025 vs. Dic 2026) por tramo de distancia [0-3km, 3-6km, 6-12km, 12-27km]
+    const MODES = {
+      pba: {
+        name: "Colectivos PBA",
+        short: "Col. PBA",
+        color: "var(--pba)",
+        reg25: [658.44, 733.50, 790.00, 846.57],
+        reg26: [1348.71, 1517.29, 1685.88, 2023.06],
+        unregMult25: 1.59,
+        unregMult26: 2.00
+      },
+      caba: {
+        name: "Colectivos CABA",
+        short: "Col. CABA",
+        color: "var(--caba)",
+        reg25: [593.52, 661.18, 712.11, 763.10],
+        reg26: [996.60, 1107.39, 1192.68, 1278.05],
+        unregMult25: 1.59,
+        unregMult26: 1.59
+      },
+      nac: {
+        name: "Colectivos Nac.",
+        short: "Col. Nac.",
+        color: "var(--nac)",
+        reg25: [494.83, 551.24, 593.70, 636.21],
+        reg26: [742.81, 861.66, 1002.80, 1151.36],
+        unregMult25: 1.59,
+        unregMult26: 2.00
+      },
+      train: {
+        name: "Trenes AMBA",
+        short: "Trenes",
+        color: "var(--train)",
+        // Secciones 1, 2, 3, 3
+        reg25: [280.00, 360.00, 450.00, 450.00],
+        reg26: [450.00, 640.00, 790.00, 790.00],
+        unregMult25: 2.00,
+        unregMult26: 2.00
+      },
+      subte: {
+        name: "Subte CABA",
+        short: "Subte",
+        color: "var(--subte)",
+        // Tarifa plana (aplica descuento por frecuencia en el cálculo mensual)
+        reg25: [1206.00, 1206.00, 1206.00, 1206.00],
+        reg26: [1966.00, 1966.00, 1966.00, 1966.00],
+        unregMult25: 1.59,
+        unregMult26: 1.2925 // $2.541,10 oficial dic 2026
+      }
+    };
+
+    const DIST_NAMES = ["0–3 km (Mínimo)", "3–6 km", "6–12 km", "12–27 km"];
+
+    let state = {
+      distIdx: 0,
+      days: 22,
+      sube: "reg",
+      activeModes: { pba: true, caba: false, nac: false, train: true, subte: false }
+    };
+
+    function fmtARS(n) {
+      return "$" + new Intl.NumberFormat("es-AR", {
+        minimumFractionDigits: n < 5000 ? 2 : 0,
+        maximumFractionDigits: n < 5000 ? 2 : 0
+      }).format(n);
+    }
+
+    function getUnitFares(key) {
+      const m = MODES[key];
+      const base25 = m.reg25[state.distIdx];
+      const base26 = m.reg26[state.distIdx];
+      if (state.sube === "reg") return { p25: base25, p26: base26 };
+      return { p25: base25 * m.unregMult25, p26: base26 * m.unregMult26 };
+    }
+
+    // Cálculo mensual con descuento real de viajero frecuente en Subte (20%, 30%, 40%)
+    function calcSubteMonthly(trips, baseFare, isReg) {
+      if (!isReg) return trips * baseFare;
+      let total = 0;
+      for (let i = 1; i <= trips; i++) {
+        if (i <= 20) total += baseFare;
+        else if (i <= 30) total += baseFare * 0.8;
+        else if (i <= 40) total += baseFare * 0.7;
+        else total += baseFare * 0.6;
+      }
+      return total;
+    }
+
+    function toggleMode(key) {
+      const activeCount = Object.values(state.activeModes).filter(Boolean).length;
+      if (state.activeModes[key] && activeCount === 1) return; // mantener al menos 1 activo
+      state.activeModes[key] = !state.activeModes[key];
+      render();
+    }
+
+    function render() {
+      $("distLabel").textContent = DIST_NAMES[state.distIdx];
+      $("daysLabel").textContent = `${state.days} días (${state.days * 2} viajes/tramo)`;
+
+      const maxFare = Math.max(
+        ...Object.keys(MODES).map((k) => getUnitFares(k).p26)
+      );
+
+      // 1. Toggles laterales
+      $("modeToggles").innerHTML = Object.entries(MODES).map(([key, m]) => {
+        const { p26 } = getUnitFares(key);
+        const on = state.activeModes[key];
+        return `
+          <button type="button" class="mode-toggle ${on ? "active" : ""}" style="--line-color:${m.color}" onclick="toggleMode('${key}')">
+            <span class="mode-left"><i class="line-pill"></i>${m.name}</span>
+            <span class="mode-price">${fmtARS(p26)}</span>
+          </button>
+        `;
+      }).join("");
+
+      // 2. Actualizar líneas del mapa SVG
+      Object.keys(MODES).forEach((key) => {
+        const lineEl = $(`line-${key}`);
+        if (lineEl) {
+          lineEl.classList.toggle("dimmed", !state.activeModes[key]);
+        }
+      });
+
+      // 3. Tarjetas comparativas de barras verticales
+      $("barsGrid").innerHTML = Object.entries(MODES).map(([key, m]) => {
+        const { p25, p26 } = getUnitFares(key);
+        const pct = ((p26 - p25) / p25) * 100;
+        const h25 = Math.max(14, (p25 / maxFare) * 76);
+        const h26 = Math.max(14, (p26 / maxFare) * 76);
+        const on = state.activeModes[key];
+
+        return `
+          <div class="bar-card ${on ? "active" : "inactive"}" style="--c:${m.color}" onclick="toggleMode('${key}')">
+            <div>
+              <div class="bar-head">
+                <span class="bar-dot"></span>
+                <span class="bar-pct">+${pct.toFixed(0)}%</span>
+              </div>
+              <div class="bar-name">${m.name}</div>
+            </div>
+
+            <div>
+              <div class="v-bars">
+                <div class="v-col">
+                  <span class="v-val">${fmtARS(p25)}</span>
+                  <div class="v-fill" style="height:${h25}px; background:#525260"></div>
+                </div>
+                <div class="v-col">
+                  <span class="v-val" style="color:${m.color}">${fmtARS(p26)}</span>
+                  <div class="v-fill" style="height:${h26}px; background:${m.color}"></div>
+                </div>
+              </div>
+              <div class="bar-years">
+                <span>Dic 25</span>
+                <span>Dic 26</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // 4. Cálculo del recorrido activo
+      const activeKeys = Object.keys(MODES).filter((k) => state.activeModes[k]);
+      const tripsPerMode = state.days * 2; // ida y vuelta
+      let total25 = 0;
+      let total26 = 0;
+
+      activeKeys.forEach((key) => {
+        const { p25, p26 } = getUnitFares(key);
+        if (key === "subte") {
+          total25 += calcSubteMonthly(tripsPerMode, p25, state.sube === "reg");
+          total26 += calcSubteMonthly(tripsPerMode, p26, state.sube === "reg");
+        } else {
+          total25 += tripsPerMode * p25;
+          total26 += tripsPerMode * p26;
+        }
+      });
+
+      const diffPct = ((total26 - total25) / Math.max(1, total25)) * 100;
+      const namesList = activeKeys.map((k) => MODES[k].short).join(" + ");
+
+      $("activeLegend").textContent = `Combinación activa: ${namesList}`;
+      $("sumTitle").textContent = `${namesList} (ida y vuelta)`;
+      $("sumSub").textContent = `${state.days} días/mes · ${state.sube === "reg" ? "SUBE registrada" : "Sin registrar"} · ${DIST_NAMES[state.distIdx]}`;
+      $("kpi25").textContent = fmtARS(total25);
+      $("kpi26").textContent = fmtARS(total26);
+      $("kpiDiff").textContent = `+${diffPct.toFixed(1)}% (+${fmtARS(total26 - total25)})`;
+    }
+
+    // Eventos
+    document.querySelectorAll("#distChips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#distChips .chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.distIdx = Number(btn.dataset.dist);
+        render();
+      });
+    });
+
+    document.querySelectorAll("#subeChips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#subeChips .chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.sube = btn.dataset.sube;
+        render();
+      });
+    });
+
+    $("daysSlider").addEventListener("input", (e) => {
+      state.days = Number(e.target.value);
+      render();
+    });
+
+    document.querySelectorAll("[data-mode]").forEach((el) => {
+      el.addEventListener("click", () => toggleMode(el.dataset.mode));
+    });
+
+    $("exportBtn").addEventListener("click", async () => {
+      const canvas = await html2canvas($("infographicCard"), { scale: 2, backgroundColor: "#09090d" });
+      const a = document.createElement("a");
+      a.download = "radiografia-transporte-amba-2025-2026.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
